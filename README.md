@@ -1,18 +1,9 @@
-# Sentinel — SIH26103
+SIH26103
 
 Infrastructure project monitoring from monthly government reports. Sentinel turns reported project records into searchable snapshots, monthly history, portfolio comparisons, and evidence-backed change signals.
 
 This repository continues the team's integrated V1 implementation. **It contains the integrated V1 dashboard, setup documentation, and initial Phase 1 prediction-readiness tooling. Predictive models and general additional-report ingestion are not implemented.**
 
-## Origin and attribution
-
-- Original team repository: https://github.com/PrithvirajKhokale/Sentinel
-- Contributor fork: https://github.com/Kaushik-web-arch/Sentinel
-- Integrated branch: `feat/frontend-backend-integration`
-- Starting commit: `4f7941dbb1b7adf641e5d5cd7f1363e4a190ce64`
-- Original integration PR: https://github.com/PrithvirajKhokale/Sentinel/pull/8
-
-Original commits and authorship are retained. The previous root README is preserved at [docs/upstream-readme-v1.md](docs/upstream-readme-v1.md); its relative links refer to the original repository-root location. Some older documents describe superseded authentication or deployment stages. Check the current code and [frontend integration notes](docs/frontend-integration.md).
 
 ## What works today
 
