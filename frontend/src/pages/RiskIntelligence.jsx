@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, ScanLine, CircleHelp, AlertTriangle, Info } from "lucide-react";
-import { pretty, monthLabel, decimal } from "../utils/format.js";
+import { useState, useEffect, useRef } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { pretty, monthLabel } from "../utils/format.js";
 import { cn } from "../utils/cn.js";
 import { useRequest } from "../hooks/useRequest.js";
 import { ErrorBox } from "../components/common/ErrorBox.jsx";
 import { Loading } from "../components/common/Loading.jsx";
 import { MonthSelect } from "../components/common/MonthSelect.jsx";
-import { Metric } from "../components/common/Metric.jsx";
+import { MONTHS } from "../constants.js";
 import { Filters } from "../components/filters/Filters.jsx";
 import { FilterChips } from "../components/filters/FilterChips.jsx";
 
@@ -48,7 +48,12 @@ function LiveRiskIntelligence({ db, client, month, setMonth, filters, setFilters
   const [nameSearch, setNameSearch] = useState("");
   const [codeSearch, setCodeSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState(null);
+  const [mobileDetail, setMobileDetail] = useState(null);
+  const detailHeading = useRef(null);
+  const opener = useRef(null);
   const pageSize = 20;
+  const previousMonth = MONTHS[MONTHS.indexOf(month) - 1];
   useEffect(() => {
     const timer = setTimeout(() => { setNameSearch(nameInput.trim()); setCodeSearch(codeInput.trim()); }, 250);
     return () => clearTimeout(timer);
@@ -61,27 +66,36 @@ function LiveRiskIntelligence({ db, client, month, setMonth, filters, setFilters
     ...(kind ? { signal_type: kind } : {}),
   });
   const data = result?.data;
-  const summary = data?.summary;
+  const signals = data?.signals ?? [];
+  const selected = signals.find((signal) => signal.id === selectedId) ?? signals[0];
+  const detailOpen = Boolean(selected && mobileDetail === selected.id);
+  useEffect(() => {
+    if (detailOpen && window.matchMedia("(max-width: 700px)").matches) {
+      detailHeading.current?.focus();
+    }
+  }, [detailOpen, mobileDetail]);
+  const closeDetail = () => {
+    setMobileDetail(null);
+    requestAnimationFrame(() => opener.current?.focus());
+  };
   const pagination = result?.meta?.pagination;
   return (
-    <>
-      <div className="page-heading">
+    <div className="report-review">
+      <header className="review-heading">
         <div>
-          <div className="eyebrow">EVIDENCE-BASED SCREENING</div>
-          <h1>Risk intelligence<span className="heading-dot">.</span></h1>
-          <p>Reported warning signals, source context and review requirements. Not a prediction.</p>
+          <h1>What changed in {fullMonth(month)}?</h1>
+          <p>{monthLabel(month)} {previousMonth ? `compared with ${monthLabel(previousMonth)}` : "· earliest report"}</p>
         </div>
-        <MonthSelect value={month} onChange={setMonth} />
-      </div>
-      <div className="notice amber">
-        <Info size={18} />
-        <p><strong>Not a risk score.</strong> These are changes between adjacent published reports, not verified project outcomes. A field may require further review even when its reported change is shown. Missing observations are not proof of completion.</p>
-      </div>
+        <div className="review-months">
+          <MonthSelect value={month} onChange={setMonth} />
+          {previousMonth && <span>Compared with {monthLabel(previousMonth)}</span>}
+        </div>
+      </header>
       <div className="signals-controls">
         <label>
-          <span>Project name contains</span>
+          <span>Find a project</span>
           <input aria-label="Search risk signals by project name"
-            placeholder="Type any part of the name…" value={nameInput}
+            placeholder="Search by project name…" value={nameInput}
             onChange={(e) => setNameInput(e.target.value)} />
         </label>
         <label>
@@ -102,70 +116,60 @@ function LiveRiskIntelligence({ db, client, month, setMonth, filters, setFilters
       <FilterChips filters={filters} onChange={setFilters} />
       {error ? <ErrorBox error={error} /> : loading ? <Loading /> : (
         <>
-          <div className="metrics four">
-            <Metric label="Shared reported pairs" value={decimal(String(summary.shared_pairs_in_scope))}
-              note={data.comparison_month ? `${monthLabel(data.comparison_month)} → ${monthLabel(month)}` : "No adjacent prior report"} />
-            <Metric label="Projects with signals" value={decimal(String(summary.projects_with_signals))}
-              note="Based on selected identity scope" icon={AlertTriangle} />
-            <Metric label="Reported signals" value={decimal(String(summary.total_signals))}
-              note="A project may have multiple signals" icon={ScanLine} />
-            <Metric label="Flagged projects needing review"
-              value={decimal(String(summary.signaled_projects_requiring_pair_review))}
-              note="Conservative pair-wide flags" icon={CircleHelp} />
-          </div>
-          <div className="signal-summary">
-            {RISK_TYPES.filter(([code]) => code).map(([code, label]) => (
-              <button key={code} onClick={() => setKind(code)}
-                className={cn("signal-summary-pill", kind === code && "selected")}>
-                <span>{label}</span><strong>{summary.signal_counts[code] || 0}</strong>
-              </button>
-            ))}
-          </div>
-          <div className="signals-title">
-            <h2>Reported observations</h2>
-            <span>{pagination.total_items} matching signals</span>
-          </div>
-          {!data.comparison_month ? (
-            <div className="empty-state"><h3>No earlier adjacent report</h3>
-              <p>Select May–August to compare against the immediately preceding observed reporting month.</p></div>
-          ) : !data.signals.length ? (
-            <div className="empty-state"><h3>No signals on this page</h3>
-              <p>This is not a declaration that any project is safe or complete. Adjust the month or filters to view other observations.</p></div>
+          {!data.comparison_month || !signals.length ? (
+            <div className="empty-state">
+              <h2>{data.comparison_month ? "No matching changes" : "No earlier adjacent report"}</h2>
+              <p>{data.comparison_month ? "Try a different search or filter." : "Select a later report to see changes."}</p>
+            </div>
           ) : (
-            <div className="signal-list">
-              {data.signals.map((s) => (
-                <article className="signal-card" key={s.id}>
-                  <div className="signal-card-top">
-                    <div>
-                      <span className="eyebrow">{s.category.toUpperCase()} · {monthLabel(s.before_month)} → {monthLabel(s.after_month)}</span>
-                      <h3>{s.title}</h3>
-                      <p className="signal-project">{s.project_name} · {s.project_code}</p>
+            <div className={cn("review-workspace", detailOpen && "review-detail-open")}>
+              <section className="review-list" aria-label="Projects with changes">
+                <h2>Projects with changes</h2>
+                <p>{pagination.total_items} matching observations</p>
+                <ul>
+                  {signals.map((signal) => (
+                    <li key={signal.id}>
+                      <button type="button" aria-pressed={signal.id === selected.id}
+                        onClick={(event) => {
+                          opener.current = event.currentTarget;
+                          setSelectedId(signal.id);
+                          setMobileDetail(signal.id);
+                        }}>
+                        <span><strong>{signal.project_name}</strong><small>{signal.title}</small></span>
+                        <ChevronRight size={18} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section className="signal-card review-detail" aria-labelledby="review-project">
+                <button className="button review-back" onClick={closeDetail}>‹ All changes</button>
+                <h2 id="review-project" tabIndex={-1} ref={detailHeading}>{selected.project_name}</h2>
+                <h3>{selected.title}</h3>
+                <p>{selected.explanation}</p>
+                {selected.evidence.map((evidence) => (
+                  <div className="review-field" key={evidence.field}>
+                    <h4>{pretty(evidence.field)}</h4>
+                    <div className="review-comparison">
+                      <ReportValue side="before" signal={selected} value={evidence.before_raw} onInspect={onInspect} />
+                      <ArrowRight className="review-arrow" aria-label="changed to" />
+                      <ReportValue side="after" signal={selected} value={evidence.after_raw} onInspect={onInspect} />
                     </div>
-                    {s.pair_wide_review_required && <span className="badge amber">Review required</span>}
+                    <p className="review-note">
+                      {pretty(evidence.status)}
+                      {evidence.delta != null && ` · Reported difference: ${evidence.delta}`}
+                    </p>
                   </div>
-                  <p>{s.explanation}</p>
-                  <div className="signal-evidence">
-                    {s.evidence.map((e) => (
-                      <div className="signal-evidence-row" key={e.field}>
-                        <strong>{pretty(e.field)}</strong>
-                        <span>Before: <code>{e.before_raw}</code></span>
-                        <span>After: <code>{e.after_raw}</code></span>
-                        <span>{e.status}{e.delta !== null ? ` · Δ ${e.delta}` : ""}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="signal-sources">
-                    Source: {s.source_files.before} (PDF {s.source_pdf_pages.before.join(", ")})
-                    {" → "}{s.source_files.after} (PDF {s.source_pdf_pages.after.join(", ")})
-                  </p>
-                  {s.pair_wide_review_required && (
-                    <p className="signal-review">Pair-wide review reasons: {s.review_reasons.join(", ") || "Conservative screening gate"}. These do not independently determine individual field validity.</p>
-                  )}
-                  <button className="button signal-inspect" onClick={() => onInspect(s.project_code, s.after_month, "history")}>
-                    Inspect project history <ArrowRight size={15} />
-                  </button>
-                </article>
-              ))}
+                ))}
+                {selected.pair_wide_review_required && (
+                  <p className="review-warning"><strong>Review required.</strong> {selected.review_reasons.join(", ") || "Conservative screening gate"}.</p>
+                )}
+                <ReviewHistory key={selected.project_code} client={client} signal={selected} onInspect={onInspect} />
+                <button className="button" onClick={() => onInspect(selected.project_code, selected.after_month, "history")}>
+                  Inspect project history <ArrowRight size={15} />
+                </button>
+                <p className="review-note">Reported observations only. A missing entry does not establish completion.</p>
+              </section>
             </div>
           )}
           <div className="signals-pagination">
@@ -179,6 +183,53 @@ function LiveRiskIntelligence({ db, client, month, setMonth, filters, setFilters
           </div>
         </>
       )}
-    </>
+    </div>
+  );
+}
+
+function fullMonth(month) {
+  return new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" })
+    .format(new Date(`${month}-01T00:00:00Z`));
+}
+
+function ReportValue({ side, signal, value, onInspect }) {
+  const month = signal[`${side}_month`];
+  const pages = signal.source_pdf_pages[side];
+  return (
+    <div className={`review-value review-${side}`}>
+      <strong>{fullMonth(month)} report</strong>
+      <div className="review-number">{value ?? "Unknown"}</div>
+      <button className="review-source" onClick={() => onInspect(signal.project_code, month, "provenance")}>
+        View {fullMonth(month)} source{pages.length > 0 ? ` · PDF ${pages.join(", ")}` : ""}
+      </button>
+      <small>{signal.source_files[side]}</small>
+    </div>
+  );
+}
+
+function ReviewHistory({ client, signal, onInspect }) {
+  const { result, loading, error } = useRequest(client,
+    `/projects/${encodeURIComponent(signal.project_code)}/history`,
+    { from_month: MONTHS[0], to_month: MONTHS.at(-1), page: 1, page_size: 25 });
+  return (
+    <section className="review-history" aria-label="Monthly history">
+      <h3>Monthly history</h3>
+      {loading ? <Loading /> : error ? <ErrorBox error={error} /> : (
+        <ul>{MONTHS.map((month) => {
+          const reported = result.data.some((row) => row.report_month === month);
+          const gap = result.meta.not_observed_months?.includes(month);
+          const current = month === signal.after_month;
+          return (
+            <li key={month} className={cn(current && "review-current")}>
+              {reported ? (
+                <button onClick={() => onInspect(signal.project_code, month, "overview")}>
+                  {monthLabel(month, true)} · {current ? "Selected" : "Reported"}
+                </button>
+              ) : <span>{monthLabel(month, true)} · {gap ? "No entry" : "Unavailable"}</span>}
+            </li>
+          );
+        })}</ul>
+      )}
+    </section>
   );
 }

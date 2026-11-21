@@ -184,6 +184,21 @@ try {
     JSON.stringify(observed.filter(x => x.path === "/api/v1/risk-signals").slice(-5)));
   assert.ok(observed.every(x => !x.authorization && !x.cookie), "Public API requests must not send credentials");
 
+  await card.getByRole("button", { name: /View July source/ }).click();
+  await page.getByRole("tab", { name: "Source" }).waitFor();
+  assert.equal(await page.getByRole("tab", { name: "Source" }).getAttribute("aria-selected"), "true");
+  await page.getByRole("button", { name: "Close inspector" }).click();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await card.isVisible(), false);
+  const result = page.getByRole("region", { name: "Projects with changes" }).getByRole("button").first();
+  await result.click();
+  await card.waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+    "Mobile report detail must fit the viewport");
+  await card.getByRole("button", { name: /All changes/ }).click();
+  await result.waitFor();
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await card.getByRole("button", { name: /Inspect project history/ }).click();
   await page.getByText("Nadikude-Srikalahasti 308.7 km").first().waitFor();
   assert.deepEqual(errors, [], "Unexpected browser JavaScript errors");
