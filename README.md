@@ -1,22 +1,30 @@
-SIH26103
+# SIH103 | Infrastructure project monitoring
 
-Infrastructure project monitoring from monthly government reports. Sentinel turns reported project records into searchable snapshots, monthly history, portfolio comparisons, and evidence-backed change signals.
+This project turns monthly government infrastructure reports into a searchable workspace for comparing project costs, progress, and target dates. It is Kaushik Santhosh's continuation of the [Sentinel team project](https://github.com/PrithvirajKhokale/Sentinel); the team integration is documented in [upstream PR #8](https://github.com/PrithvirajKhokale/Sentinel/pull/8) and the [contributor fork](https://github.com/Kaushik-web-arch/Sentinel).
 
-This repository continues the team's integrated V1 implementation. **It contains the integrated V1 dashboard, setup documentation, and initial Phase 1 prediction-readiness tooling. Predictive models and general additional-report ingestion are not implemented.**
+| Available now | What it does |
+| --- | --- |
+| **Monitoring workspace** | Search and filter projects, then open overview, monthly history, and source evidence side by side on desktop or stacked on mobile. |
+| **Portfolio and report changes** | Compare reporting months and surface later target dates, falling reported progress, or spending growth without reported progress. |
+| **Reproducible data pipeline** | Verify PDF hashes and pin a dataset revision. Reported zeroes, missing values, and months with no record remain distinct. |
+| **Prediction-readiness research** | Audit available history, extract reported completion evidence from reviewed Table 3 layouts, and quarantine hash-pinned report candidates for manual review. None of these tools trains or approves a model. |
 
+**Project status:** Monitoring is implemented. The [readiness audit](docs/phase1/data-feasibility.md) and [completion evidence review](docs/phase1/completion-evidence.md) document the remaining blockers: verified report availability dates, reliable completion linkage, and final outturn costs. This branch does not contain a forecasting model or a general pipeline for additional reports.
 
-## What works today
+## Try the dashboard without a database
 
-- Project name search, exact-label filters, pagination, and project details.
-- Monthly history with explicit report gaps and source evidence.
-- Portfolio totals and adjacent-month comparisons that distinguish filter-scope changes from report absence.
-- Observed signals: postponed revised targets, decreasing reported progress, and increased expenditure with unchanged reported progress.
-- Explicit reference-example mode and live API mode.
-- SHA-256 source verification, extraction audits, dataset revision pinning, immutable database records, and atomic revision activation.
-- Responsive React interface with light/dark themes.
-- Option B workspace: horizontal navigation, project search and a side-by-side details panel on desktop; stacked details on mobile. See [UI verification](docs/ui-workspace.md).
+Install Git and Node.js 22. From a fresh clone:
 
-Signals are observations, not predictions or explanations of causes. A project missing from a report is not proven complete. Reported zeros remain zeros; missing values remain distinct. August's published revised-cost zeros intentionally generate a source warning.
+```sh
+git clone https://github.com/Kaushik-web-arch/sih103.git
+cd sih103
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Open the local URL printed by Vite. Open the **Data connection** dialog, choose **Reference examples**, and apply the selection. The dashboard labels this mode as sample data. No backend, database, API key, or report download is needed for this walkthrough.
+
+Try a project search, open its monthly history and source evidence, then compare months in the portfolio view. For the full five-report dataset, use the [live stack setup](#live-setup-on-windows).
 
 ## Stack and data
 
@@ -24,7 +32,7 @@ React/Vite frontend; FastAPI, SQLAlchemy, Alembic and psycopg backend; PostgreSQ
 
 The validated April–August 2026 dataset has **9,321 snapshots, 2,111 project codes and 7,202 adjacent comparisons**. Source PDFs, regenerated outputs, database contents, revision archives and credentials are separate from the source repository. The small tracked reference fixtures are examples, not the full portfolio.
 
-## Windows setup — PowerShell
+## Live setup on Windows
 
 Install Git, Node.js 22+, Python with the pinned dependencies, and Docker Desktop using Linux containers. Enable WSL and Virtual Machine Platform when required, restart Windows, and wait for Docker's engine to run. Confirm both Client and Server appear:
 
@@ -96,9 +104,11 @@ Invoke-RestMethod 'http://127.0.0.1:8000/healthz'
 Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/projects?report_month=2026-08&page=1&page_size=1'
 ```
 
-The earlier documented hosted API returned HTTP 503 during setup; the local stack does not depend on it. The current API is public read-only and needs no API token. Do not put database credentials in browser-visible `VITE_` variables.
+The loopback API is read-only and needs no API token. The local stack does not depend on a hosted endpoint. Do not put database credentials in browser-visible `VITE_` variables.
 
-## Verification
+## Reproduce the checks
+
+A fresh check of code commit [`3292e79`](https://github.com/Kaushik-web-arch/sih103/commit/3292e79065c1aa1a60f6326b132d8bb0d0c58eeb) passed all 11 frontend contract tests, the Vite production build, and both browser smoke tests. A local Python run passed 39 readiness, completion-evidence, and candidate tests; a PDF-backed check skipped because the pinned source PDFs were not present in the local checkout. [GitHub Actions run #7](https://github.com/Kaushik-web-arch/sih103/actions/runs/46889426690) also passed the two browser smoke tests, Python syntax checks, a pinned dataset rebuild, PostgreSQL-backed Python test discovery, and the Table 3 extraction step. This verifies the monitoring and research tooling on the public revision, not a deployment or a forecasting model.
 
 User-supplied Windows terminal logs on **9 November 2026** confirmed:
 
@@ -145,11 +155,12 @@ Future changes are published to **this sih103 repository only**. Deployment is P
 6. End-to-end and representative-user validation.
 7. Deployment, monitoring, recovery and handover.
 
-**Phase 1 is in progress.** A read-only readiness audit and nine boundary tests have been added. No predictive model has been trained and additional-report ingestion is not yet implemented. See the [phase tracker](docs/implementation-phases.md) and [data-feasibility audit](docs/phase1/data-feasibility.md) for current blockers and exact commands. Preserve the existing API, dataset hashes and reported values throughout.
+**Phase 1 is in progress.** A read-only readiness audit, its nine boundary tests, a separate Table 3 extractor, and [candidate intake](docs/phase1/candidate-intake.md) are available. Candidate intake only verifies and quarantines inputs; it does not add them to the live dataset. No predictive model has been trained and additional-report ingestion is not yet implemented. See the [phase tracker](docs/implementation-phases.md) and [data-feasibility audit](docs/phase1/data-feasibility.md) for current blockers and exact commands. Preserve the existing API, dataset hashes and reported values throughout.
 
 ## Further documentation
 
 - [API contract](docs/api_contract.md)
+- [Workspace overview and UI checks](docs/ui-workspace.md)
 - [Frontend integration](docs/frontend-integration.md)
 - [Backend local setup](docs/backend-local.md)
 - [Risk intelligence](docs/risk-intelligence.md)
