@@ -72,8 +72,8 @@ def parse_record(cells, has_actual):
                 source_cells=cells, **parse_dates(cells[4], has_actual))
 
 
-def extract_report(pdf, report):
-    expected_pages, expected_count, expected_actual = EXPECTED[report['report_month_iso']]
+def extract_report(pdf, report, layout=None):
+    expected_pages, expected_count, expected_actual = layout or EXPECTED[report['report_month_iso']]
     source_hash = digest(pdf)
     if source_hash != report['source_sha256']:
         raise ValueError('Source PDF hash mismatch')
