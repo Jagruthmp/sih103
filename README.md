@@ -30,7 +30,7 @@ Try a project search, open its monthly history and source evidence, then compare
 
 React/Vite frontend; FastAPI, SQLAlchemy, Alembic and psycopg backend; PostgreSQL 17. CI uses Node 22 and Python 3.12. The laptop verification used Node 26.13.0, npm 11.20.0 and Python 3.13.15.
 
-The validated April–August 2026 dataset has **9,321 snapshots, 2,111 project codes and 7,202 adjacent comparisons**. Source PDFs, regenerated outputs, database contents, revision archives and credentials are separate from the source repository. The small tracked reference fixtures are examples, not the full portfolio.
+The validated Aprilâ€“August 2026 dataset has **9,321 snapshots, 2,111 project codes and 7,202 adjacent comparisons**. Source PDFs, regenerated outputs, database contents, revision archives and credentials are separate from the source repository. The small tracked reference fixtures are examples, not the full portfolio.
 
 ## Live setup on Windows
 
@@ -95,7 +95,7 @@ $env:SENTINEL_API_PROXY_TARGET = 'http://127.0.0.1:8000'
 npm.cmd run dev
 ```
 
-Use the Local URL printed by Vite. Select **Data connection → Live Sentinel API**, with `/api/v1` as the base URL. Reference examples are explicitly sample data.
+Use the Local URL printed by Vite. Select **Data connection â†’ Live Sentinel API**, with `/api/v1` as the base URL. Reference examples are explicitly sample data.
 
 The API listens at `http://127.0.0.1:8000`; interactive documentation is at `/docs`. Check a data endpoint as well as health:
 
@@ -141,7 +141,7 @@ Create `sentinel_tests` once. If it already exists, verify it is the dedicated l
 
 Observed non-failing warnings concern Starlette's httpx TestClient integration and Alembic's legacy path-separator setting. Dependency changes require separate compatibility validation.
 
-Manual acceptance: August should show 1,731 projects unfiltered; project `611752` should show its June report gap; July–August portfolio counts should show 1,694 shared, 81 before-only and 37 after-only projects. Check filters, detail, evidence and risk signals in live mode.
+Manual acceptance: August should show 1,731 projects unfiltered; project `611752` should show its June report gap; Julyâ€“August portfolio counts should show 1,694 shared, 81 before-only and 37 after-only projects. Check filters, detail, evidence and risk signals in live mode.
 
 ## Accepted seven-phase plan
 
@@ -170,3 +170,17 @@ Future changes are published to **this sih103 repository only**. Deployment is P
 ### Completion-evidence research
 
 A separate Table 3 extractor recovers reported completion evidence without changing the V1 API or dataset. See [coverage and Windows commands](docs/phase1/completion-evidence.md). Reported completion evidence is not yet an approved training dataset; final-cost labels and source availability remain open.
+
+
+## Portfolio Version & Attribution
+
+This repository is maintained by **M P Jagruth** as part of an individual project portfolio.
+
+The project builds upon work developed collaboratively with **Kaushik Santhosh** and the original Sentinel team. The SIH103 implementation evolved from the team's earlier work, with subsequent development and documentation contributions.
+
+**Credits:**
+- Portfolio maintainer: [M P Jagruth](https://github.com/Jagruthmp)
+- Collaborator and contributor: [Kaushik Santhosh](https://github.com/Kaushik-web-arch)
+- Original team project: [Sentinel](https://github.com/PrithvirajKhokale/Sentinel)
+
+This portfolio repository preserves the original Git history and acknowledges the contributions and rights of the original authors and collaborators. Refer to [COPYRIGHT.md](COPYRIGHT.md) for the applicable rights notice.
